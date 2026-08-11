@@ -1,0 +1,4 @@
+## Append samples of your project ##
+resources:
+- fleetsync_v1alpha1_fleetsync.yaml
+#+kubebuilder:scaffold:manifestskustomizesamples

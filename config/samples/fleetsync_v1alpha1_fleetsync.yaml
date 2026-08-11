@@ -1,0 +1,20 @@
+apiVersion: fleetsync.fleetsync.dev/v1alpha1
+kind: FleetSync
+metadata:
+  labels:
+    app.kubernetes.io/name: fleetsync
+    app.kubernetes.io/instance: fleetsync-sample
+    app.kubernetes.io/part-of: fleetsync
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/created-by: fleetsync
+  name: fleetsync-sample
+spec:
+  clusterSelector:
+    matchLabels:
+      env: prod
+  source:
+    configMapRef:
+      name: app-config
+      namespace: platform
+  driftPolicy: correct
+  syncInterval: 60s

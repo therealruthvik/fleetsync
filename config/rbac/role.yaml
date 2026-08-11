@@ -1,0 +1,59 @@
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: manager-role
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - configmaps
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - ""
+  resources:
+  - events
+  verbs:
+  - create
+  - patch
+- apiGroups:
+  - ""
+  resources:
+  - secrets
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - fleetsync.fleetsync.dev
+  resources:
+  - fleetsyncs
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - fleetsync.fleetsync.dev
+  resources:
+  - fleetsyncs/finalizers
+  verbs:
+  - update
+- apiGroups:
+  - fleetsync.fleetsync.dev
+  resources:
+  - fleetsyncs/status
+  verbs:
+  - get
+  - patch
+  - update

@@ -1,0 +1,31 @@
+# permissions for end users to edit fleetsyncs.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/name: clusterrole
+    app.kubernetes.io/instance: fleetsync-editor-role
+    app.kubernetes.io/component: rbac
+    app.kubernetes.io/created-by: fleetsync
+    app.kubernetes.io/part-of: fleetsync
+    app.kubernetes.io/managed-by: kustomize
+  name: fleetsync-editor-role
+rules:
+- apiGroups:
+  - fleetsync.fleetsync.dev
+  resources:
+  - fleetsyncs
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - fleetsync.fleetsync.dev
+  resources:
+  - fleetsyncs/status
+  verbs:
+  - get
