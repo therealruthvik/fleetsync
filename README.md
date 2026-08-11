@@ -104,6 +104,12 @@ installs the CRD, seeds a source `ConfigMap` and per-cluster kubeconfig `Secret`
 the `ConfigMap` on one target to inject drift and shows the operator correct it back — all
 against real, ephemeral clusters, no mocks. Tear down with `make demo-clean`.
 
+A recorded run is in [`docs/demo.cast`](docs/demo.cast) — play it with:
+
+```sh
+asciinema play docs/demo.cast
+```
+
 ## Status conditions
 
 | Condition     | Meaning                                                              |
