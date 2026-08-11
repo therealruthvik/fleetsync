@@ -20,6 +20,7 @@ import (
 	"context"
 
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/equality"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
@@ -104,21 +105,33 @@ func (r *FleetSyncReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 		return ctrl.Result{}, err
 	}
 
+	prevByCluster := make(map[string]*fleetsyncv1alpha1.ClusterStatus, len(fs.Status.Clusters))
+	for i := range fs.Status.Clusters {
+		prevByCluster[fs.Status.Clusters[i].Name] = &fs.Status.Clusters[i]
+	}
+
 	// Fan out. Each cluster's failure is contained to its own ClusterStatus
 	// entry — one unreachable cluster must never fail the whole reconcile.
 	clusterStatuses := make([]fleetsyncv1alpha1.ClusterStatus, 0, len(targets))
 	for _, target := range targets {
-		cs := r.syncOneCluster(ctx, &fs, target, &sourceCM)
+		cs := r.syncOneCluster(ctx, &fs, target, &sourceCM, prevByCluster[target.Name])
 		clusterStatuses = append(clusterStatuses, cs)
 		recordClusterMetrics(fs.Name, cs)
 	}
 
+	origStatus := fs.Status.DeepCopy()
 	fs.Status.Clusters = clusterStatuses
 	fs.Status.ObservedGeneration = fs.Generation
 	setAggregateConditions(&fs, clusterStatuses)
 
-	if err := r.Status().Update(ctx, &fs); err != nil {
-		return ctrl.Result{}, err
+	// Writing status unconditionally would bump resourceVersion on every
+	// pass, which re-triggers the watch and re-queues Reconcile immediately
+	// — a self-sustaining storm that starves syncInterval of any real
+	// meaning. Only write when something actually changed.
+	if !equality.Semantic.DeepEqual(origStatus, &fs.Status) {
+		if err := r.Status().Update(ctx, &fs); err != nil {
+			return ctrl.Result{}, err
+		}
 	}
 
 	interval := fs.Spec.SyncInterval.Duration

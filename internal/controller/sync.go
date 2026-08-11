@@ -77,6 +77,7 @@ func (r *FleetSyncReconciler) syncOneCluster(
 	fs *fleetsyncv1alpha1.FleetSync,
 	target clusterTarget,
 	sourceCM *corev1.ConfigMap,
+	prev *fleetsyncv1alpha1.ClusterStatus,
 ) fleetsyncv1alpha1.ClusterStatus {
 	logger := log.FromContext(ctx).WithValues("cluster", target.Name)
 	cs := fleetsyncv1alpha1.ClusterStatus{Name: target.Name, Phase: fleetsyncv1alpha1.ClusterPhaseFailed}
@@ -128,6 +129,15 @@ func (r *FleetSyncReconciler) syncOneCluster(
 	if len(drifted) == 0 {
 		cs.Phase = fleetsyncv1alpha1.ClusterPhaseSynced
 		cs.AppliedHash = sourceHash
+		if prev != nil && prev.Phase == fleetsyncv1alpha1.ClusterPhaseSynced && prev.AppliedHash == sourceHash {
+			// Nothing changed since the last reconcile: keep the prior
+			// LastSyncTime instead of bumping it every pass. A status write
+			// on every no-op reconcile would re-trigger the watch and cause
+			// Reconcile to re-queue itself immediately, starving
+			// syncInterval of any real meaning.
+			cs.LastSyncTime = prev.LastSyncTime
+			return cs
+		}
 		now := metav1.Now()
 		cs.LastSyncTime = &now
 		return cs
@@ -137,8 +147,12 @@ func (r *FleetSyncReconciler) syncOneCluster(
 
 	if fs.Spec.DriftPolicy == fleetsyncv1alpha1.DriftPolicyReport {
 		cs.Phase = fleetsyncv1alpha1.ClusterPhaseDriftDetected
-		// Keep the previously applied hash/time — we observed drift but did
-		// not touch the cluster.
+		// Carry over the last known-good hash/time — we observed drift but
+		// did not touch the cluster, so nothing was actually re-applied.
+		if prev != nil {
+			cs.AppliedHash = prev.AppliedHash
+			cs.LastSyncTime = prev.LastSyncTime
+		}
 		return cs
 	}
 
